@@ -2,216 +2,448 @@ import streamlit as st
 import pandas as pd
 import joblib
 import plotly.express as px
+import plotly.graph_objects as go
+import time
 
-# ---------------- PAGE CONFIG ----------------
+
+# ================= CONFIG =================
+
 st.set_page_config(
-    page_title="Heart AI Predictor",
+    page_title="Heart AI",
     page_icon="❤️",
     layout="wide"
 )
 
-# ---------------- CSS ----------------
-st.markdown("""
-<style>
 
-body{
-    background:white;
-}
+# ================= LOAD =================
 
-.main{
-    background:white;
-}
-
-.hero{
-    padding:25px;
-    border-radius:25px;
-    background:linear-gradient(135deg,#ffffff,#f1f7ff);
-    box-shadow:0 10px 30px rgba(0,0,0,0.08);
-    text-align:center;
-}
-
-.card{
-    background:white;
-    padding:20px;
-    border-radius:20px;
-    box-shadow:0 8px 25px rgba(0,0,0,0.1);
-    margin:10px;
-}
-
-.title{
-    font-size:45px;
-    font-weight:800;
-    color:#0b3d91;
-}
-
-.subtitle{
-    color:#555;
-    font-size:18px;
-}
-
-.stButton>button{
-    width:100%;
-    height:50px;
-    border-radius:15px;
-    background:#0b3d91;
-    color:white;
-    font-size:18px;
-}
-
-</style>
-""",unsafe_allow_html=True)
-
-
-
-# ---------------- LOAD DATA ----------------
 model = joblib.load("optimised_decision_tree_model.pkl")
 df = pd.read_csv("heart.csv")
 
 
-# ---------------- HEADER ----------------
+# ================= CSS =================
+
 st.markdown("""
+<style>
+
+body{
+background:white;
+}
+
+.main{
+background:white;
+}
+
+
+@keyframes pulse{
+0%{
+transform:scale(1);
+}
+
+50%{
+transform:scale(1.15);
+}
+
+100%{
+transform:scale(1);
+}
+
+}
+
+
+.heart{
+font-size:80px;
+animation:pulse 1.5s infinite;
+text-align:center;
+}
+
+
+.hero{
+
+background:linear-gradient(
+135deg,
+#ffffff,
+#eaf3ff
+);
+
+padding:30px;
+border-radius:25px;
+
+box-shadow:
+0 15px 35px rgba(0,0,0,0.1);
+
+text-align:center;
+
+animation:fade 1s;
+
+}
+
+
+@keyframes fade{
+
+from{
+opacity:0;
+transform:translateY(20px);
+}
+
+to{
+opacity:1;
+transform:translateY(0);
+}
+
+}
+
+
+
+.card{
+
+background:white;
+
+padding:25px;
+
+border-radius:20px;
+
+box-shadow:
+0 10px 25px rgba(0,0,0,.1);
+
+}
+
+
+
+.title{
+
+font-size:45px;
+font-weight:900;
+color:#0b3d91;
+
+}
+
+
+
+.stButton>button{
+
+width:100%;
+
+border-radius:20px;
+
+height:55px;
+
+background:#0b3d91;
+
+color:white;
+
+font-size:20px;
+
+}
+
+
+
+</style>
+
+""",
+unsafe_allow_html=True)
+
+
+
+
+# ================= HEADER =================
+
+
+st.markdown(
+"""
 <div class="hero">
 
+<div class="heart">
+❤️
+</div>
+
 <div class="title">
-❤️ Heart AI Predictor
+Heart AI Predictor
 </div>
 
-<div class="subtitle">
-Smart Machine Learning System for Heart Risk Prediction
-</div>
+<p>
+AI powered heart disease prediction system
+</p>
 
 </div>
-""",unsafe_allow_html=True)
+""",
+unsafe_allow_html=True
+)
 
-
-
-# ---------------- METRICS ----------------
-c1,c2,c3 = st.columns(3)
-
-with c1:
-    st.metric("Dataset Records",len(df))
-
-with c2:
-    st.metric("Features",df.shape[1])
-
-with c3:
-    st.metric("AI Model","Decision Tree")
 
 
 st.write("")
 
 
-# ---------------- TABS ----------------
+# ================= SIDEBAR =================
 
-tab1,tab2,tab3 = st.tabs(
-    ["🔮 Prediction","📊 Analytics","🧠 About Model"]
+
+page = st.sidebar.radio(
+"Navigation",
+[
+"🏠 Home",
+"🔮 Prediction",
+"📊 Analytics",
+"🤖 Model"
+]
 )
 
 
-# ---------------- PREDICTION ----------------
-with tab1:
+
+# ================= HOME =================
+
+
+if page=="🏠 Home":
+
+
+    a,b,c=st.columns(3)
+
+
+    a.metric(
+    "Patients",
+    len(df)
+    )
+
+    b.metric(
+    "Features",
+    df.shape[1]
+    )
+
+
+    c.metric(
+    "Algorithm",
+    "Decision Tree"
+    )
+
+
+    st.markdown(
+    """
+    <div class="card">
+
+    ### 🚀 Welcome
+
+    This application uses Machine Learning
+    to analyze heart health parameters
+    and predict possible heart disease risk.
+
+    </div>
+
+    """,
+    unsafe_allow_html=True
+    )
+
+
+
+# ================= PREDICTION =================
+
+
+elif page=="🔮 Prediction":
+
 
     st.markdown(
     "<div class='card'>",
     unsafe_allow_html=True
     )
 
-    st.subheader("Enter Patient Details")
+
+    st.subheader(
+    "Enter Patient Details"
+    )
 
 
-    cols = st.columns(3)
-
-    inputs=[]
-
-    for i,col in enumerate(df.drop("target",axis=1).columns):
-
-        with cols[i%3]:
-
-            value = st.number_input(
-                col,
-                value=float(df[col].mean())
-            )
-
-            inputs.append(value)
+    features=df.drop(
+    "target",
+    axis=1
+    ).columns
 
 
-    if st.button("🚀 Predict Heart Condition"):
+
+    values=[]
 
 
-        result=model.predict([inputs])[0]
+    col1,col2,col3=st.columns(3)
 
 
-        if result==1:
+    for i,f in enumerate(features):
+
+        with [col1,col2,col3][i%3]:
+
+            if f=="sex":
+
+                val=st.selectbox(
+                "Sex",
+                [0,1],
+                format_func=lambda x:
+                "Female" if x==0 else "Male"
+                )
+
+            elif f=="thal":
+
+                val=st.selectbox(
+                "Thal",
+                [1,2,3]
+                )
+
+            else:
+
+                val=st.number_input(
+                f,
+                value=float(df[f].mean())
+                )
+
+
+            values.append(val)
+
+
+
+    if st.button(
+    "🚀 Predict"
+    ):
+
+
+        with st.spinner(
+        "AI analysing heart pattern..."
+        ):
+
+            time.sleep(1)
+
+
+
+        pred=model.predict(
+        [values]
+        )[0]
+
+
+        prob=model.predict_proba(
+        [values]
+        )[0][1]*100
+
+
+
+        fig=go.Figure(
+        go.Indicator(
+        mode="gauge+number",
+        value=prob,
+        title={
+        "text":"Risk Probability"
+        },
+        gauge={
+        "axis":{
+        "range":[0,100]
+        }
+        }
+        )
+        )
+
+
+        st.plotly_chart(
+        fig,
+        use_container_width=True
+        )
+
+
+        if pred==1:
 
             st.error(
-            "⚠️ Higher possibility of heart disease detected"
+            f"⚠️ High Risk Detected ({prob:.2f}%)"
             )
+
 
         else:
 
             st.success(
-            "✅ Low risk detected"
+            f"✅ Low Risk Detected ({prob:.2f}%)"
             )
 
 
-    st.markdown("</div>",unsafe_allow_html=True)
+
+    st.markdown(
+    "</div>",
+    unsafe_allow_html=True
+    )
 
 
 
 
-# ---------------- ANALYTICS ----------------
+# ================= ANALYTICS =================
 
-with tab2:
+
+elif page=="📊 Analytics":
+
 
     st.markdown(
     "<div class='card'>",
     unsafe_allow_html=True
     )
 
-    st.subheader("Dataset Insights")
+
+    st.subheader(
+    "Dataset Analytics"
+    )
 
 
     fig=px.histogram(
-        df,
-        x=df.columns[0],
-        title="Feature Distribution"
+    df,
+    x="age",
+    title="Age Distribution"
     )
 
-    st.plotly_chart(fig,use_container_width=True)
 
-
-
-    fig2=px.scatter_matrix(
-        df,
-        dimensions=df.columns[:5],
-        title="Feature Relationship"
+    st.plotly_chart(
+    fig,
+    use_container_width=True
     )
 
-    st.plotly_chart(fig2,use_container_width=True)
 
 
-    st.markdown("</div>",unsafe_allow_html=True)
+    fig2=px.scatter(
+    df,
+    x="age",
+    y="chol",
+    color="target",
+    title="Age vs Cholesterol"
+    )
+
+
+    st.plotly_chart(
+    fig2,
+    use_container_width=True
+    )
+
+
+    st.markdown(
+    "</div>",
+    unsafe_allow_html=True
+    )
 
 
 
 
-# ---------------- ABOUT ----------------
 
-with tab3:
+# ================= MODEL =================
 
-    st.markdown("""
+
+else:
+
+
+    st.markdown(
+    """
     <div class="card">
 
-    ### 🤖 Machine Learning Details
+    ## 🤖 Model Information
 
-    - Algorithm : Decision Tree Classifier  
-    - Dataset : Heart Disease Dataset  
-    - UI : Streamlit  
-    - Visualization : Plotly  
+    ✔ Decision Tree Classifier
 
-    This AI system predicts possible heart risk based on user inputs.
+    ✔ Trained on Heart Disease Dataset
+
+    ✔ Streamlit Interactive Dashboard
+
+    ✔ Real Time Prediction
+
+    ✔ Data Visualization
 
     </div>
+
     """,
     unsafe_allow_html=True
     )
